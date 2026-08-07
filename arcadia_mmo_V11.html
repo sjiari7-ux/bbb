@@ -1105,7 +1105,51 @@ const GOODS = {
   legendary_energy_potion:{ name:'Legendary Energy Potion',icon:'✨', basePrice:300 },
 };
 const ITEMS = { ...RESOURCES, ...GOODS };
+/* ═══════════════════════════════════════════════════════════════
+   ADVANCED MARKET — Weapons & Gear Catalog (merged)
+   ═══════════════════════════════════════════════════════════════ */
+const WEAPONS = {
+  sword_wood:   { name:'Wooden Sword',   icon:'🗡️', basePrice:45,  category:'weapon', sub:'sword', levelReq:1 },
+  sword_stone:  { name:'Stone Sword',    icon:'🗡️', basePrice:65,  category:'weapon', sub:'sword', levelReq:3 },
+  sword_iron:   { name:'Iron Sword',     icon:'⚔️', basePrice:120, category:'weapon', sub:'sword', levelReq:8 },
+  sword_steel:  { name:'Steel Sword',    icon:'⚔️', basePrice:250, category:'weapon', sub:'sword', levelReq:15 },
+  sword_magic:  { name:'Magic Sword',    icon:'⚔️✨', basePrice:800, category:'weapon', sub:'sword', levelReq:30 },
+  axe_wood:     { name:'Wood Axe',       icon:'🪓', basePrice:40,  category:'weapon', sub:'axe', levelReq:1 },
+  axe_iron:     { name:'Iron Axe',       icon:'🪓', basePrice:110, category:'weapon', sub:'axe', levelReq:7 },
+  axe_steel:    { name:'Steel Axe',      icon:'🪓', basePrice:240, category:'weapon', sub:'axe', levelReq:16 },
+  spear_wood:   { name:'Wooden Spear',   icon:'🔱', basePrice:35,  category:'weapon', sub:'spear', levelReq:2 },
+  spear_iron:   { name:'Iron Spear',     icon:'🔱', basePrice:130, category:'weapon', sub:'spear', levelReq:9 },
+  bow_wood:     { name:'Wooden Bow',     icon:'🏹', basePrice:55,  category:'weapon', sub:'bow', levelReq:4 },
+  bow_long:     { name:'Longbow',        icon:'🏹', basePrice:140, category:'weapon', sub:'bow', levelReq:10 },
+  bow_elven:    { name:'Elven Bow',      icon:'🏹✨', basePrice:600, category:'weapon', sub:'bow', levelReq:28 },
+  dagger_iron:  { name:'Iron Dagger',    icon:'🔪', basePrice:90,  category:'weapon', sub:'dagger', levelReq:6 },
+  dagger_shadow:{ name:'Shadow Dagger',  icon:'🔪🌑', basePrice:500, category:'weapon', sub:'dagger', levelReq:25 },
+  mace_iron:    { name:'Iron Mace',      icon:'🔨', basePrice:100, category:'weapon', sub:'mace', levelReq:7 },
+  mace_war:     { name:'War Mace',       icon:'🔨', basePrice:280, category:'weapon', sub:'mace', levelReq:18 },
+  armor_cloth:  { name:'Cloth Armor',    icon:'🛡️', basePrice:60,  category:'weapon', sub:'armor', levelReq:1 },
+  armor_leather:{ name:'Leather Armor',  icon:'🛡️', basePrice:85,  category:'weapon', sub:'armor', levelReq:3 },
+  armor_iron:   { name:'Iron Armor',     icon:'🛡️', basePrice:150, category:'weapon', sub:'armor', levelReq:8 },
+  armor_steel:  { name:'Steel Armor',    icon:'🛡️', basePrice:280, category:'weapon', sub:'armor', levelReq:16 },
+  armor_plate:  { name:'Plate Armor',    icon:'🛡️', basePrice:700, category:'weapon', sub:'armor', levelReq:35 },
+  helmet_leather:{name:'Leather Helmet', icon:'🪖', basePrice:50,  category:'weapon', sub:'helmet', levelReq:2 },
+  helmet_iron:  { name:'Iron Helmet',    icon:'🪖', basePrice:95,  category:'weapon', sub:'helmet', levelReq:6 },
+  helmet_steel: { name:'Steel Helmet',   icon:'🪖', basePrice:180, category:'weapon', sub:'helmet', levelReq:14 },
+  helmet_crown: { name:'Battle Crown',   icon:'👑', basePrice:550, category:'weapon', sub:'helmet', levelReq:32 },
+  boots_leather:{ name:'Leather Boots',  icon:'👢', basePrice:45,  category:'weapon', sub:'boots', levelReq:2 },
+  boots_iron:   { name:'Iron Boots',     icon:'👢', basePrice:88,  category:'weapon', sub:'boots', levelReq:5 },
+  boots_steel:  { name:'Steel Boots',    icon:'👢', basePrice:170, category:'weapon', sub:'boots', levelReq:13 },
+  boots_wind:   { name:'Wind Boots',     icon:'👢💨', basePrice:480, category:'weapon', sub:'boots', levelReq:30 },
+  ring_copper:  { name:'Copper Ring',    icon:'💍', basePrice:120, category:'weapon', sub:'accessory', levelReq:5 },
+  ring_silver:  { name:'Silver Ring',    icon:'💍', basePrice:220, category:'weapon', sub:'accessory', levelReq:12 },
+  ring_gold:    { name:'Gold Ring',      icon:'💍', basePrice:400, category:'weapon', sub:'accessory', levelReq:20 },
+  amulet_magic: { name:'Magic Amulet',   icon:'📿', basePrice:750, category:'weapon', sub:'accessory', levelReq:33 },
+  gloves_leather:{name:'Leather Gloves', icon:'🧤', basePrice:40,  category:'weapon', sub:'gloves', levelReq:1 },
+  gloves_iron:  { name:'Iron Gloves',    icon:'🧤', basePrice:75,  category:'weapon', sub:'gloves', levelReq:5 },
+  gloves_steel: { name:'Steel Gloves',   icon:'🧤', basePrice:160, category:'weapon', sub:'gloves', levelReq:14 },
+  gloves_dragon:{ name:'Dragon Gloves',  icon:'🧤🔥', basePrice:520, category:'weapon', sub:'gloves', levelReq:29 },
+};
 
+const MARKET_CATALOG = { ...ITEMS, ...WEAPONS };
 const RECIPES = {
   plank:     { inputs:{wood:20},                        output:5, energyCost:2, xp:5,  minLevel:1 },
   brick:     { inputs:{stone:15, coal:5},               output:5, energyCost:3, xp:8,  minLevel:1 },
@@ -1373,10 +1417,10 @@ let forgeTier = null;
 
 // ─── State & Save System ───
 function defaultState(){
-  const inv = {}; Object.keys(ITEMS).forEach(k=> inv[k]=0);
-  const prices = {}; Object.keys(ITEMS).forEach(k=> prices[k]=ITEMS[k].basePrice);
-  const prevPrices = {}; Object.keys(ITEMS).forEach(k=> prevPrices[k]=ITEMS[k].basePrice);
-  const priceHistory = {}; Object.keys(ITEMS).forEach(k=> priceHistory[k]=[ITEMS[k].basePrice]);
+    const inv = {}; Object.keys(MARKET_CATALOG).forEach(k=> inv[k]=0);
+  const prices = {}; Object.keys(MARKET_CATALOG).forEach(k=> prices[k]=MARKET_CATALOG[k].basePrice);
+  const prevPrices = {}; Object.keys(MARKET_CATALOG).forEach(k=> prevPrices[k]=MARKET_CATALOG[k].basePrice);
+  const priceHistory = {}; Object.keys(MARKET_CATALOG).forEach(k=> priceHistory[k]=[MARKET_CATALOG[k].basePrice]);
   return {
     version: 8,
     level:1, xp:0, xpToNext: xpForLevel(1), gold:150,
