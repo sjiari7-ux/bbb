@@ -730,6 +730,10 @@ function stateToFirestore(s){
     shards: s.shards, gems: s.gems,
     playerClass: s.playerClass, potions: s.potions,
     lastLogin: firebase.firestore.FieldValue.serverTimestamp()
+        // Advanced Market
+    marketTab: s.marketTab, marketSearch: s.marketSearch,
+    marketLevelFilter: s.marketLevelFilter,
+    watchedItems: s.watchedItems, marketNotifications: s.marketNotifications,
   };
 }
 
@@ -768,6 +772,10 @@ function firestoreToState(data){
     playerClass: data.playerClass || null, classSkills: data.classSkills || {}, classSkillPoints: data.classSkillPoints || 0,
     classResets: 0, lastClassReset: 0, potions: data.potions || { health:0, energy:0 },
     battleLog: [], battleActive: false, battleResult: null,
+        // Advanced Market
+    marketTab: data.marketTab || 'all', marketSearch: data.marketSearch || '',
+    marketLevelFilter: data.marketLevelFilter || 0,
+    watchedItems: data.watchedItems || [], marketNotifications: data.marketNotifications || [],
   };
 }
 
@@ -2432,7 +2440,21 @@ function renderCrafting(){
   }).join('');
   return `<div class="grid">${cards}</div>`;
 }
-
+function sparklineSVG(history){
+  if(!history || history.length < 2) return '';
+  const w = 60, h = 20, min = Math.min(...history), max = Math.max(...history);
+  const range = max - min || 1;
+  const points = history.map((v,i) => {
+    const x = (i / (history.length-1)) * w;
+    const y = h - ((v - min) / range) * h;
+    return `${x},${y}`;
+  }).join(' ');
+  const last = history[history.length-1], prev = history[history.length-2] || last;
+  const color = last >= prev ? '#6fa285' : '#c2694a';
+  return `<svg class="sparkline" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5"/>
+  </svg>`;
+}
 function renderMarket(){
   const cap = getStorageCap(state);
   const mult = getSellMult(state);
