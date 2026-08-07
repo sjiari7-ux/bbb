@@ -1473,6 +1473,7 @@ function defaultState(){
   const priceHistory = {}; Object.keys(MARKET_CATALOG).forEach(k=> priceHistory[k]=[MARKET_CATALOG[k].basePrice]);
   return {
     version: 8,
+    zoneview: null,    zoneSubTab: 'craft',
     level:1, xp:0, xpToNext: xpForLevel(1), gold:150,
     energy:100, maxEnergy:100, lastEnergyTs: Date.now(),
     storageCap:500,
@@ -1786,7 +1787,13 @@ const ZONE_MONSTERS = {
     { name:'Lich',        nameAr:'Lich',       icon:'💀', level:85, hp:700, atkMin:110,atkMax:150,def:35, spd:55, crit:0.25, dodge:0.18, xp:750, goldMin:350,goldMax:500,loot:[{item:'magic_stones',min:4,max:8},{item:'gemstones',min:5,max:10},{item:'gold',min:6,max:12}] },
   ],
 };
-
+const ZONE_RESOURCES = {
+  forest: ['wood','herbs','food','water'],
+  cave: ['stone','iron','coal','silver'],
+  plains: ['cotton','food','herbs','water'],
+  volcano: ['gold_ore','silver','magic_stones','coal'],
+  tundra: ['water','salt','zinc','iron'],
+};
 // ─── Battle System ───
 /* ===== BATTLE SYSTEM ===== */
 let battleState = null;
@@ -2284,7 +2291,7 @@ function renderBattle(){
     .battle-btn:disabled {
       cursor: not-allowed;
     }
-  
+      case 'zones': return state.zoneView ? renderZoneView() : renderZones();
   </style>`;
 }
 
@@ -3306,6 +3313,7 @@ function renderBottomNav(){
     {id:'production',icon:'⚒️',label:'Gather'},
     {id:'crafting',icon:'🔨',label:'Craft'},
     {id:'market',icon:'📊',label:'Market'},
+    {id:'zones',icon:'🗺️',label:'Zones'},
     {id:'combat',icon:'⚔️',label:'Dungeon'},
     {id:'gear',icon:'🛡️',label:'Gear'},
     {id:'class',icon:'🧙',label:'Class'},
@@ -3832,7 +3840,118 @@ function disableCompany(id){
   if(c) c.disabled = !c.disabled;
   renderBody(); scheduleSave();
 }
+/* ═══════════════════════════════════════════════════════════════
+   ZONE EXPLORER — Integrated into Arcadia MMO
+   ═══════════════════════════════════════════════════════════════ */
+function enterZoneView(id){
+  state.zoneView = id;
+  state.zoneSubTab = 'craft';
+  renderBody();
+}
+function setZoneSubTab(tab){
+  state.zoneSubTab = tab;
+  renderBody();
+}
+function goBackFromZone(){
+  state.zoneView = null;
+  renderBody();
+}
 
+function renderZones(){
+  return `<div class="wrap animate-fade">
+    <header class="hero" style="margin-bottom:18px;">
+      <h1 style="font-size:24px;">🗺️ Realm Explorer</h1>
+      <p style="color:var(--dim);font-size:13px;">Select a zone to enter</p>
+    </header>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));">
+      ${ZONES.map(z=>{
+        const locked = state.level < z.levelMin;
+        return `<div onclick="${locked?'':'enterZoneView(\\''+z.id+'\\')'}" 
+          style="background:var(--panel-light);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center;cursor:${locked?'not-allowed':'pointer'};opacity:${locked?0.5:1};transition:all 0.2s;position:relative;overflow:hidden;"
+          onmouseover="if(!${locked}){this.style.borderColor='var(--brass)';this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 24px rgba(0,0,0,0.25)'}"
+          onmouseout="if(!${locked}){this.style.borderColor='var(--border)';this.style.transform='translateY(0)';this.style.boxShadow='none'}">
+          <div style="font-size:36px;margin-bottom:8px;">${z.icon}</div>
+          <div style="font-family:'Cairo',sans-serif;font-weight:700;font-size:14px;color:var(--brass-bright);">${z.name}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:${z.color};margin-top:4px;">Lv. ${z.levelMin}${z.levelMax?'-'+z.levelMax:'+'}</div>
+          <div style="font-size:11px;color:var(--dim);margin-top:6px;">${(ZONE_RESOURCES[z.id]||[]).length} resources · ${(ZONE_MONSTERS[z.id]||[]).length} monsters</div>
+          ${locked?`<div class="locked-tag" style="margin-top:8px;">🔒 Requires Lv.${z.levelMin}</div>`:''}
+          <div style="position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,${z.color}10 100%);pointer-events:none;"></div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderZoneView(){
+  const z = ZONES.find(x=>x.id===state.zoneView);
+  if(!z) return '';
+  const isCraft = state.zoneSubTab==='craft';
+  const resources = ZONE_RESOURCES[z.id]||[];
+  const monsters = ZONE_MONSTERS[z.id]||[];
+  const tierColors = {common:'var(--tier-common)',uncommon:'var(--tier-uncommon)',rare:'var(--tier-rare)',epic:'var(--tier-epic)',legendary:'var(--tier-legendary)',mythic:'var(--tier-mythic)'};
+  
+  return `<div class="wrap animate-fade">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <button class="act-btn" style="width:auto;padding:6px 12px;font-size:11px;" onclick="goBackFromZone()">← Back to Zones</button>
+      <div style="font-size:28px;">${z.icon}</div>
+      <div>
+        <div style="font-family:'Cairo',sans-serif;font-weight:800;font-size:17px;color:var(--brass-bright);">${z.name}</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);">Lv. ${z.levelMin} · ${resources.length} resources · ${monsters.length} threats</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0;margin-bottom:16px;background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <button onclick="setZoneSubTab('craft')" style="flex:1;padding:10px 8px;border:none;background:${isCraft?'var(--panel-light)':'transparent'};color:${isCraft?'var(--green)':'var(--dim)'};font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;border-right:1px solid var(--border);position:relative;">
+        ⚒️ Craft
+        ${isCraft?'<div style="position:absolute;bottom:0;left:15%;width:70%;height:2px;background:var(--green);border-radius:1px;"></div>':''}
+      </button>
+      <button onclick="setZoneSubTab('dungeon')" style="flex:1;padding:10px 8px;border:none;background:${!isCraft?'var(--panel-light)':'transparent'};color:${!isCraft?'var(--red)':'var(--dim)'};font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;position:relative;">
+        ⚔️ Dungeon
+        ${!isCraft?'<div style="position:absolute;bottom:0;left:15%;width:70%;height:2px;background:var(--red);border-radius:1px;"></div>':''}
+      </button>
+    </div>
+
+    ${isCraft?`
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
+        ${resources.map(rid=>{
+          const r = RESOURCES[rid];
+          if(!r) return '';
+          const tier = r.tier || 'common';
+          const canGather = state.energy >= 5;
+          return `<div class="card" style="padding:14px;text-align:center;">
+            <div style="font-size:30px;margin-bottom:6px;">${r.icon}</div>
+            <div style="font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;">${r.name}</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:${tierColors[tier]};text-transform:uppercase;margin:4px 0;">${tier}</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);margin-bottom:8px;">${r.basePrice}g base</div>
+            <button class="act-btn green" onclick="collect('${rid}')" ${canGather?'':'disabled'}>Gather (-5⚡)</button>
+          </div>`;
+        }).join('')}
+      </div>
+    `:`
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));">
+        ${monsters.map(m=>{
+          const canFight = state.energy >= z.energyCost && state.health > 0;
+          return `<div class="card" style="padding:14px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <div style="font-size:32px;">${m.icon}</div>
+              <div>
+                <div style="font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;">${m.name}</div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);">HP ${m.hp} · ATK ${m.a} · Lv.${m.level}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:10px;">
+              <span class="stat-pill">${m.xp} XP</span>
+              <span class="stat-pill">${m.g}g</span>
+            </div>
+            <button class="act-btn red" onclick="startBattle('${z.id}')" ${canFight?'':'disabled'}>
+              ${canFight?'Fight (-'+z.energyCost+'⚡)':'Need ⚡/HP'}
+            </button>
+          </div>`;
+        }).join('')}
+      </div>
+    `}
+  </div>`;
+}
 /* ===== BATTLE HELPERS ===== */
 function getBestHpItem(){
   const order = ['legendary_bread','honey_bread','toasted_bread','health_potion'];
