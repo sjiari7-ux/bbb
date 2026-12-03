@@ -2,7 +2,7 @@
 """يجلب بيانات اللعبة من API وارا الرسمي ويحفظها في data.json (+ config.json).
 اختياري: متغير WARERA_API_KEY لرفع حدود الطلبات. كل جزء يفشل لا يوقف الباقي،
 وتُسجَّل أخطاؤه في data.json تحت "errors"."""
-import json, os, time, urllib.error, urllib.parse, urllib.request
+import json, os, re, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 BASE = os.environ.get("WARERA_BASE", "https://api2.warera.io/trpc")
@@ -266,6 +266,38 @@ if "prices" in out:
         hist = []
     hist.append({"t": out["updated"], "prices": out["prices"]})
     HIST.write_text(json.dumps(hist[-336:], ensure_ascii=False))
+
+def idmap():
+    """Resolve user ids that appear in battles/rankings/offers (but are not in the loaded lists) to username + avatar."""
+    try:
+        old = json.loads(OUT.read_text()).get("idmap", {}) if OUT.exists() else {}
+    except Exception:
+        old = {}
+    known = set()
+    for k in ("users", "countries", "alliances", "mus", "parties", "regions"):
+        for x in items(out.get(k, [])):
+            if isinstance(x, dict) and pid(x):
+                known.add(pid(x))
+    blob = json.dumps({k: out.get(k) for k in ("battles", "rankings", "workOffers", "orders", "mus", "parties", "alliances")}, ensure_ascii=False)
+    found = [i for i in dict.fromkeys(re.findall(r"[0-9a-f]{24}", blob)) if i not in known]
+    res = {i: old[i] for i in found if i in old}  # failures are cached too (n = null), so they are not retried every run
+    delay = 60 / (400 if os.environ.get("WARERA_API_KEY") else 80)
+    start = time.time()
+    for i in [i for i in found if i not in res][:400]:
+        if time.time() - start > 150:
+            break
+        try:
+            f = flat1(call_retry("user.getUserLite", {"userId": i}))
+            n = f.get("username") or f.get("name")
+            a = next((v for k, v in f.items() if re.search("avatar", k, re.I) and isinstance(v, str)), None)
+            res[i] = {"n": n, "a": a} if n else {"n": None}
+        except Exception:
+            res[i] = {"n": None}
+        time.sleep(delay)
+    return res
+
+
+step("idmap", idmap)
 
 out["errors"] = errors
 if "prices" not in out:
