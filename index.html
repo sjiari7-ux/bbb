@@ -52,6 +52,10 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:6px;margin:6px 0}
 .kv>div{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:5px 9px}
 .kv small{display:block;color:var(--mut);font-size:11px;line-height:1.3}.kv b{font-size:14px}
+.cmpt{width:100%;border-collapse:collapse}.cmpt td,.cmpt th{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:start}
+.win{color:#4ade80;font-weight:700}.lose{color:#f87171}.spk{width:100%;height:54px;display:block}
+.cdl{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--bd)}.cdl>span:nth-of-type(1){flex:1}
+.cdl .cd{font-variant-numeric:tabular-nums;font-weight:800}
 .tabs button:hover{color:var(--tx)}
 .tabs button.on{color:#fff;border-bottom-color:var(--ac)}
 main{max-width:1240px;margin:0 auto;padding:16px 16px 48px}
@@ -631,9 +635,62 @@ function view(u,comp,C,cos,P,UN){const cv=u.currentValues||{};
   const adv=advise(u,comp,C).map(([t,x])=>`<div class="adv ${t}">${svgi(AIC[t][0],AIC[t][1])}<div>${x}</div></div>`).join("");
   const tw=cos.reduce((a,o)=>a+(o.w||[]).length,0);
   return (pub?'<p class="err">تعذّر الاتصال بالرمز من المتصفح (غالباً CORS)، فعرضتُ البيانات العامة فقط.</p>':"")+profileHTML(u,comp,pub?"بيانات عامة":"حسابك عبر رمز API")+
-   (bars?`<div class="pfs">حالتي الآن</div><div class="bars">${bars}</div>`:"")+`<div class="pfs">نصائح لك</div>${adv}`+
+   (bars?`<div class="pfs">حالتي الآن</div><div class="bars">${bars}</div>`:"")+'<div id="mex"></div>'+`<div class="pfs">نصائح لك</div>${adv}`+
    (cos.length?`<div class="pfs">شركاتي (${cos.length}) · مجموع العمال ${tw}</div>`+cos.map(o=>coCard(o,P,UN)).join(""):"")+
    '<p class="m" style="margin-top:14px">الإنتاج بنقاط في الساعة، أما الأجور والتكاليف فمال. تُعرض الحقول كما يرجعها API. النصائح عامة وليست مضمونة.</p>'}
+
+let cdTimer=null,LASTU=null;
+const hms=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0")};
+const g0=(f,k)=>{const v=f[k];return typeof v==="number"?v:0};
+const cvNum=(u,n)=>{const v=(u.currentValues||{})[n];return typeof v==="number"?v:(v&&typeof v==="object"?(v.value??v.current):null)};
+function snap(u){const f=flat(u);return{t:Date.now(),lv:g0(f,"leveling.level"),dmg:g0(f,"stats.damagesCount"),xp:g0(f,"leveling.totalXp"),mon:cvNum(u,"money")}}
+function history(u){let H=[];const key="we_h:"+String(u.username||"").toLowerCase();
+  try{H=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}
+  const s=snap(u),last=H[H.length-1];
+  if(last&&s.t-last.t<36e5)H[H.length-1]=s;else H.push(s);H=H.slice(-300);
+  try{localStorage.setItem(key,JSON.stringify(H))}catch(e){}
+  const spark=(k,c,lab)=>{const P=H.filter(x=>typeof x[k]==="number");if(P.length<2)return`<div class="tile"><small>${lab}</small><b>${P.length?num(P[0][k]):"—"}</b><span class="m">نقطة واحدة فقط. ارجع لاحقاً ليظهر المنحنى.</span></div>`;
+    const W=240,Hh=50,xs=P.map(x=>x.t),ys=P.map(x=>x[k]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),dx=x1-x0||1,dy=y1-y0||1;
+    const d=P.map((x,i)=>(i?"L":"M")+((x.t-x0)/dx*(W-4)+2).toFixed(1)+" "+(Hh-4-(x[k]-y0)/dy*(Hh-8)).toFixed(1)).join("");
+    return`<div class="tile"><small>${lab}</small><b>${num(ys[ys.length-1])}</b><svg class="spk" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>`};
+  const base=[...H].reverse().find(x=>s.t-x.t>=20*36e5)||(H.length>1&&s.t-H[0].t>36e5?H[0]:null);
+  const dl=(a,b)=>{const d=b-a;return`<b class="${d>0?"win":d<0?"lose":""}">${d>0?"+":""}${num(d)}</b>`};
+  const delta=base?`<p class="m">التغيّر منذ ${esc(rel(base.t))}: المستوى ${dl(base.lv,s.lv)} · الضرر ${dl(base.dmg,s.dmg)} · الخبرة ${dl(base.xp,s.xp)}${base.mon!=null&&s.mon!=null?" · المال "+dl(base.mon,s.mon):""}</p>`:`<p class="m">هذه أول زيارة مسجّلة (${H.length}). سنقارن تقدمك كلما رجعت.</p>`;
+  return`<div class="pfs">تقدمك عبر الزمن</div>${delta}<div class="tiles">${spark("lv","#fbbf24","المستوى")}${spark("dmg","#f87171","الضرر")}${spark("xp","#4ade80","الخبرة")}${s.mon!=null?spark("mon","#60a5fa","المال"):""}</div><p class="m">السجل يُحفظ في هذا المتصفح فقط.</p>`}
+async function ranking(u){let D={},C={};try{[D,C]=await Promise.all([getJ("data.json").catch(()=>({})),getJ("citizens.json").catch(()=>({}))])}catch(e){}
+  const me=u._id||u.id,all={};items(D.users).forEach(x=>{all[x._id||x.id]=x});Object.entries(C).forEach(([i,x])=>{all[i]=Object.assign({},all[i]||{},x)});
+  const L=Object.entries(all).filter(([i,x])=>i!==me&&x["leveling.level"]!=null).map(([,x])=>x),f=flat(u);
+  if(L.length<5)return"";
+  const M=[["الضرر","stats.damagesCount","#f87171"],["المستوى","leveling.level","#fbbf24"],["الخبرة","leveling.totalXp","#4ade80"]];
+  const med=a=>{const t=[...a].sort((x,y)=>x-y),m=t.length>>1;return t.length%2?t[m]:(t[m-1]+t[m])/2};
+  return`<div class="pfs">ترتيبك بين لاعبي المغرب</div><div class="tiles">`+M.map(([lab,k,c])=>{const mine=g0(f,k),vals=L.map(x=>typeof x[k]==="number"?x[k]:0),r=1+vals.filter(v=>v>mine).length,tot=vals.length+1,top=Math.max(1,Math.round(r/tot*100)),md=med(vals);
+    return`<div class="tile"><small style="color:${c}">${lab}</small><b>#${r} <span class="m">من ${tot}</span></b><span class="m">أعلى ${top}% · المتوسط (الوسيط) ${num(md)} · أنت ${num(mine)}</span></div>`}).join("")+`</div><p class="m">المقارنة مع ${L.length} لاعباً مغربياً محمّلين في الموقع.</p>`}
+function planner(u,C){const SK=C&&C.skills;if(!SK)return"";const f=flat(u),lv=g0(f,"leveling.level"),ap=g0(f,"leveling.availableSkillPoints"),mine=u.skills&&typeof u.skills==="object"?u.skills:null;
+  if(!mine)return`<div class="pfs">مخطط المهارات</div><p class="m">لم يرجع API مستويات مهاراتك، لذا لا أستطيع حساب الترقية القادمة.</p>`;
+  const R=[];for(const[n,d]of Object.entries(SK)){if(!d||!d.levels)continue;const l=lvl(mine[n])||0,cur=d.levels[l],nx=d.levels[l+1];if(!nx||nx.cost==null)continue;
+    R.push({n,l,cost:nx.cost,gain:cur&&nx.value!=null&&cur.value!=null?nx.value-cur.value:null,lock:nx.unlockAtLevel&&nx.unlockAtLevel>lv?nx.unlockAtLevel:null})}
+  R.sort((a,b)=>a.cost-b.cost);
+  return`<div class="pfs">مخطط المهارات (نقاطك المتاحة: ${ap})</div><div class="tw"><table class="cmpt"><thead><tr><th>المهارة</th><th>مستواك</th><th>تكلفة الترقية</th><th>الزيادة</th><th>الحالة</th></tr></thead><tbody>`+
+   R.map(r=>`<tr><td>${esc(SKL[r.n]||r.n)}</td><td>${r.l}</td><td>${r.cost}</td><td>${r.gain!=null?"+"+num(r.gain):"—"}</td><td>${r.lock?`<span class="m">يُفتح عند المستوى ${r.lock}</span>`:r.cost<=ap?'<span class="win">يمكنك الآن</span>':`<span class="m">ينقصك ${r.cost-ap}</span>`}</td></tr>`).join("")+`</tbody></table></div><p class="m">الوحدات تختلف بين المهارات، فقارن الزيادة داخل المهارة الواحدة فقط. اختيار الأفضل لك يعتمد على أسلوب لعبك.</p>`}
+function daily(u,C){const f=flat(u),U=(C&&C.user)||{},now=Date.now(),d0=new Date();d0.setUTCHours(0,0,0,0);const next=d0.getTime()+864e5,R=[];
+  const dr=f["dates.lastDailyRewardClaimedAt"],got=dr&&Date.parse(dr)>=d0.getTime();
+  R.push(`<div class="cdl">${svgi(got?"#4ade80":"#f59e0b",PI.clock)}<span>المكافأة اليومية: ${got?"استلمتها اليوم":"لم تستلمها بعد"}</span><span class="m">تتجدد بعد</span><span class="cd" data-t="${next}"></span></div>`);
+  const en=cvNum(u,"energy"),mx=maxOf("energy",u,C),rd=U.regenDividedBy;
+  if(typeof en==="number"&&mx&&rd){const hrs=Math.max(0,(mx-en)/(mx/rd));R.push(`<div class="cdl">${svgi("#facc15",PI.zap)}<span>الطاقة ${num(en)} / ${num(mx)}</span>${en>=mx?'<span class="win">ممتلئة</span>':`<span class="m">تمتلئ بعد (تقدير)</span><span class="cd" data-t="${now+hrs*36e5}"></span>`}</div>`)}
+  const lw=f["dates.lastWorkAt"];if(lw&&tsOf(lw))R.push(`<div class="cdl">${svgi("#60a5fa",PI.job)}<span>آخر عمل</span><span>${fmtv("",lw)}</span></div>`);
+  return`<div class="pfs">قائمة اليوم</div>${R.join("")}<p class="m">موعد تجدد المكافأة محسوب على منتصف الليل بتوقيت UTC، وزمن امتلاء الطاقة تقدير تقريبي من إعدادات اللعبة.</p>`}
+function tick(){document.querySelectorAll(".cd[data-t]").forEach(e=>{const d=+e.dataset.t-Date.now();e.textContent=d<=0?"الآن":hms(d)})}
+function cmpRow(lab,a,b){const w=a>b?1:b>a?2:0;return`<tr><td>${lab}</td><td class="${w==1?"win":""}">${num(a)}</td><td class="${w==2?"win":""}">${num(b)}</td><td>${a===b?"=":(a>b?"+":"")+num(a-b)}</td></tr>`}
+function compareBox(){return`<div class="pfs">قارن نفسك بلاعب آخر</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="mec" placeholder="username اللاعب الآخر" style="flex:1;min-width:160px" autocomplete="off"><button class="chip" id="mecg">قارن</button></div><div id="mecv" style="margin-top:8px"></div>`}
+async function extras(u,key,C){LASTU=u;const ex=document.getElementById("mex");if(!ex)return;
+  ex.innerHTML=daily(u,C)+history(u)+planner(u,C)+compareBox();tick();clearInterval(cdTimer);cdTimer=setInterval(tick,1000);
+  const rk=await ranking(u).catch(()=>"");if(rk){const d=document.createElement("div");d.innerHTML=rk;const h=ex.querySelector(".pfs:nth-of-type(2)");ex.insertBefore(d,ex.querySelectorAll(".pfs")[2]||null)}
+  const go=async()=>{const q=document.getElementById("mec").value.trim(),o=document.getElementById("mecv");if(!q)return;o.innerHTML='<p class="m">جاري المقارنة…</p>';
+    try{const id=await resolve(q,key),v=await tc(key,"user.getUserLite",{userId:id}),a=flat(LASTU),b=flat(v);
+      const R=[["المستوى","leveling.level"],["الضرر","stats.damagesCount"],["إجمالي الخبرة","leveling.totalXp"],["الرتبة العسكرية","militaryRank"],["نقاط المهارة","leveling.totalSkillPoints"]];
+      o.innerHTML=`<div class="tw"><table class="cmpt"><thead><tr><th></th><th>${esc(a.username||"أنت")}</th><th>${esc(b.username||"?")}</th><th>الفرق</th></tr></thead><tbody>${R.map(([l,k])=>cmpRow(l,g0(a,k),g0(b,k))).join("")}</tbody></table></div>`}
+    catch(e){o.innerHTML='<p class="err">تعذّرت المقارنة: '+esc(e.message||e)+'</p>'}};
+  document.getElementById("mecg").onclick=go;document.getElementById("mec").onkeydown=e=>{if(e.key==="Enter")go()}}
 async function run(){const q=$("meu").value.trim(),key=$("mek").value.trim(),out=$("mev");
   if(!q){out.innerHTML='<p class="err">اكتب اسم المستخدم أولاً.</p>';return}
   try{if($("mer").checked)localStorage.setItem("we_k",JSON.stringify([q,key]));}catch(e){}
@@ -649,7 +706,7 @@ async function run(){const q=$("meu").value.trim(),key=$("mek").value.trim(),out
       return{id:cid,c,w,est}});
     const UN={};const need=[...new Set(cos.flatMap(o=>(o.w||[]).map(wU)).filter(i=>i&&!NAMES[i]))].slice(0,40);
     await pool(need,4,async i=>{try{const x=await tc(key,"user.getUserLite",{userId:i});if(x&&x.username)UN[i]=x.username}catch(e){}});
-    out.innerHTML=view(u,ids.length,C,cos,D.prices||{},UN)}
+    out.innerHTML=view(u,ids.length,C,cos,D.prices||{},UN);extras(u,key,C).catch(()=>{})}
   catch(e){out.innerHTML='<p class="err">فشل التحليل: '+esc(e.message||e)+'</p>'}}
 $("meg").onclick=run;$("meu").onkeydown=$("mek").onkeydown=e=>{if(e.key==="Enter")run()};
 $("mef").onclick=()=>{try{localStorage.removeItem("we_k")}catch(e){}$("mek").value="";$("mer").checked=false;$("mev").innerHTML='<p class="m">تم مسح المفتاح من هذا المتصفح.</p>'};
