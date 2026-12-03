@@ -54,6 +54,7 @@ tbody tr:hover{background:#1c1c1c}td:first-child{font-weight:700}
 .links a:hover{border-color:var(--ac2)}.links b{display:block;color:var(--ac2)}.links span{font-size:12.5px;color:var(--mut)}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:0 18px 26px}
 select{font:inherit;padding:6px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--panel);color:var(--tx);margin:0 0 10px}
+.av.fl{border-radius:3px;width:24px;height:17px}
 .av{width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;border:1px solid var(--bd)}
 h3{margin:12px 0 4px;font-size:13.5px;color:var(--ac)}
 .err{color:var(--dn);font-size:12.5px;direction:ltr;text-align:left}
@@ -132,13 +133,24 @@ const MEDIA="https://media.warera.io/";
 const ICON="";  // قالب أيقونات الموارد، مثال: "https://.../items/{code}.png"
 function imgUrl(v){if(typeof v!=="string")return null;
   if(/^https?:\/\/\S+\.(png|jpe?g|gif|webp|svg)(\?\S*)?$/i.test(v)||/^https?:\/\/media\.warera\.io\//.test(v))return v;
-  if(/^\/?(avatars|images)\//.test(v))return MEDIA+v.replace(/^\//,"");return null}
+  if(/^\/?(avatars|images)\//.test(v))return MEDIA+v.replace(/^\//,"");
+  if(/\.(png|jpe?g|gif|webp)$/i.test(v)){if(/^mu-[0-9a-f]{24}-/.test(v))return MEDIA+"avatars/mu/"+v;if(/^mu\//.test(v)||/^[0-9a-f]{24}-/.test(v))return MEDIA+"avatars/"+v}return null}
+const NAMES={};let NAMESDONE=false;
+function flagUrl(o){const f=flat(o||{});for(const[k,v]of Object.entries(f))if(/flag/i.test(k)&&imgUrl(v))return imgUrl(v);
+  for(const[k,v]of Object.entries(f))if(/(^|\.)(code|countrycode|iso2?|cca2)$/i.test(k)&&/^[a-z]{2}$/i.test(String(v)))return"https://flagcdn.com/w40/"+String(v).toLowerCase()+".png";return null}
+function picOf(f){for(const[k,v]of Object.entries(f))if(/avatar|image|picture|photo|logo|icon/i.test(k)&&imgUrl(v))return imgUrl(v);return null}
+function buildNames(D){if(NAMESDONE||!D)return;NAMESDONE=true;
+  const add=(L,fn)=>items(L).forEach(o=>{if(!o||typeof o!=="object")return;const id=o._id||o.id,f=flat(o),n=f.username||f.name||f.title;if(id&&n)NAMES[id]={n:String(n),i:fn(o,f)}});
+  add(D.users,(o,f)=>picOf(f));add(D.countries,o=>flagUrl(o));add(D.alliances,(o,f)=>picOf(f));add(D.mus,(o,f)=>picOf(f));add(D.parties,(o,f)=>picOf(f));add(D.regions,()=>null);
+  Object.entries(D.idmap||{}).forEach(([id,x])=>{if(x&&x.n&&!NAMES[id])NAMES[id]={n:x.n,i:imgUrl(x.a)}})}
+const pic=(u)=>u?`<img class="av${/flagcdn/.test(u)?" fl":""}" loading="lazy" src="${esc(u)}" alt="" onerror="this.style.display='none'"> `:"";
 function cell(k,v){const u=imgUrl(v);
-  if(u)return `<img class="av" loading="lazy" src="${esc(u)}" alt="" onerror="this.style.display='none'">`;
+  if(u)return pic(u).trim();
+  if(typeof v==="string"&&NAMES[v])return `<span title="${esc(v)}">${pic(NAMES[v].i)}${esc(NAMES[v].n)}</span>`;
   return v==null?"":esc(v)}
 function table(el,rows){
   const orig=rows;rows=rows.map((x,i)=>Object.assign(flat(x),{__i:i}));if(!rows.length){el.innerHTML='<p class="m">لا توجد بيانات.</p>';return}
-  let cols=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(c=>!c.startsWith("__"));const isI=c=>rows.some(r=>imgUrl(r[c]));cols=[...cols.filter(isI),...cols.filter(c=>!isI(c))].slice(0,14);let key=null,dir=1,q="";
+  let cols=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(c=>!c.startsWith("__"));const isI=c=>rows.some(r=>imgUrl(r[c]));cols=[...cols.filter(isI),...cols.filter(c=>!isI(c))].filter(c=>!(/^_?id$/i.test(c)&&rows.some(r=>r.name||r.username))).slice(0,14);let key=null,dir=1,q="";
   el.innerHTML='<input placeholder="ابحث..." style="margin-bottom:8px"><div class="tw"><table><thead></thead><tbody></tbody></table></div>';
   const th=el.querySelector("thead"),tb=el.querySelector("tbody");
   function draw(){let r=rows.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));
@@ -167,7 +179,7 @@ function calc(){const c=+$("cost").value,s=+$("sell").value,n=+$("n").value,f=+$
   const pu=s*(1-f)-c,day=pu*n,roi=c>0?pu/c*100:0,k=v=>v>=0?'var(--up)':'var(--dn)';
   $("out").innerHTML=`<div><small>ربح الوحدة</small><b style="color:${k(pu)}">${pu.toFixed(4)}</b></div><div><small>الربح اليومي</small><b style="color:${k(day)}">${day.toFixed(2)}</b></div><div><small>العائد على التكلفة</small><b style="color:${k(roi)}">${roi.toFixed(1)}%</b></div>`}
 document.querySelectorAll("#c input").forEach(i=>i.oninput=calc);calc();
-fetch("data.json?t="+Date.now()).then(r=>r.json()).then(D=>{
+fetch("data.json?t="+Date.now()).then(r=>r.json()).then(D=>{buildNames(D);
   const P=D.prices||{},V=D.prev||{};
   rows=Object.entries(P).map(([code,price])=>({code,price,chg:V[code]?(price-V[code])/V[code]*100:null}));drawP();
   const c=rows.filter(r=>r.chg!=null).sort((a,b)=>b.chg-a.chg),f=r=>r?esc(r.code)+" "+r.chg.toFixed(1)+"%":"—";
@@ -262,15 +274,15 @@ const fmt=v=>typeof v!=="number"||isNaN(v)?"—":Math.abs(v)>=1e6?(v/1e6).toFixe
 const sum=a=>a.reduce((x,y)=>x+y,0),avg=a=>a.length?sum(a)/a.length:null;
 const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const name=f=>String(f.username||f.name||f._id||"?");
-Promise.all([dataP,getJ("citizens.json").catch(()=>({}))]).then(([D,C])=>{
+Promise.all([dataP,getJ("citizens.json").catch(()=>({}))]).then(([D,C])=>{buildNames(D);
   const U=items(D.users).map(o=>{const x=Object.assign({},o,C[o._id||o.id]||{});return Object.assign(flat(x),{__o:x})});
   const K=D.country&&typeof D.country==="object"?flat(D.country):{};
   const ck=Object.keys(K).find(k=>typeof K[k]==="number"&&/citizen|population|users/i.test(k));
   const total=ck?K[ck]:U.length;
-  const fl=Object.entries(K).find(([k,v])=>/flag/i.test(k)&&imgUrl(v));
+  const fu=flagUrl(D.country);
   const want=/tax|unrest|gov|alliance|tier|treasury|citizen|population|region|capital|currency|ideolog/i;
   const ks=Object.entries(K).filter(([k,v])=>v!=null&&v!==""&&typeof v!=="object"&&!imgUrl(v)&&!/^_/.test(k)&&want.test(k)).slice(0,16);
-  $("mside").innerHTML=(fl?`<img src="${esc(imgUrl(fl[1]))}" alt="" style="width:64px;border-radius:4px;border:1px solid var(--bd)">`:"")+`<h2>${esc(K.name||"Morocco")}</h2>`+
+  $("mside").innerHTML=(fu?`<img src="${esc(fu)}" alt="" style="width:56px;border-radius:4px;border:1px solid var(--bd)">`:"")+`<h2>${esc(K.name||"Morocco")}</h2>`+
     (ks.length?ks.map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${esc(typeof v==="number"?fmt(v):v)}</b></div>`).join(""):'<p class="m">لم أتعرف على حقول مناسبة، اضغط «كل الحقول».</p>')+'<button class="btn" id="mall">كل الحقول</button>';
   $("mall").onclick=()=>detail(D.country||{});
   const numKeys=[...new Set(U.flatMap(f=>Object.keys(f).filter(k=>!/^_/.test(k)&&typeof f[k]==="number")))];
@@ -314,7 +326,7 @@ Promise.all([dataP,getJ("citizens.json").catch(()=>({}))]).then(([D,C])=>{
 })();
 
 /* ===== جدول الدول المرتّب (على نمط wareradata) + الوحدات والأحزاب والمناطق ===== */
-function ctable(D){
+function ctable(D){buildNames(D);
   const fm=v=>typeof v!=="number"?"—":Math.abs(v)>=1e4?v.toLocaleString("en",{maximumFractionDigits:0}):v.toLocaleString("en",{maximumFractionDigits:2});
   const C=items(D.countries).map(o=>Object.assign(flat(o),{__o:o})),id=f=>f._id||f.id,nm=f=>String(f.name||f._id||"?");
   const nk=[...new Set(C.flatMap(f=>Object.keys(f).filter(k=>!/^_/.test(k)&&typeof f[k]==="number")))];
@@ -324,7 +336,7 @@ function ctable(D){
   const count=L=>{const m={};items(L).forEach(x=>{const f=flat(x);for(const[k,v]of Object.entries(f))if(/country/i.test(k)&&typeof v==="string"){m[v]=(m[v]||0)+1;break}});return m};
   const mu=count(D.mus),pt=count(D.parties),ids=new Set(C.map(id)),bt={};
   items(D.battles).forEach(b=>{const s=new Set();Object.values(flat(b)).forEach(v=>{if(typeof v==="string"&&ids.has(v))s.add(v)});s.forEach(c=>bt[c]=(bt[c]||0)+1)});
-  const flagK=C.length?Object.keys(C[0]).find(k=>/flag/i.test(k)&&imgUrl(C[0][k])):null;
+  const fu=f=>flagUrl(f.__o);
   const gv=(f,c)=>c==="name"?nm(f):c==="bt"?(items(D.battles).length?bt[id(f)]||0:null):c==="mus"?(sel.mus?f[sel.mus]:mu[id(f)]):c==="pty"?(sel.pty?f[sel.pty]:pt[id(f)]):sel[c]?f[sel[c]]:null;
   const COLS=[["name","الدولة"],["pts","النقاط"],["lvl","متوسط المستوى"],["act","السكان النشطون"],["mus","الوحدات"],["pty","الأحزاب"],["bt","المعارك"]];
   const me=f=>(D.country&&id(D.country)===id(f))||nm(f).toLowerCase()==="morocco";
@@ -339,7 +351,7 @@ function ctable(D){
     const pages=Math.max(1,Math.ceil(r.length/per));pg=Math.min(pg,pages-1);const v=r.slice(pg*per,pg*per+per);
     $("kh").innerHTML="<tr><th>#</th>"+COLS.map(([c,t])=>`<th data-c="${c}">${t} ⇅</th>`).join("")+"</tr>";
     $("kb").innerHTML=v.map((f,i)=>{const slug=nm(f).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-      return `<tr data-i="${i}" class="${me(f)?"me":""}"><td>${f.__r}</td><td>${flagK&&imgUrl(f[flagK])?`<img class="av" loading="lazy" src="${esc(imgUrl(f[flagK]))}" alt="" onerror="this.style.display='none'"> `:""}${esc(nm(f))}`+
+      return `<tr data-i="${i}" class="${me(f)?"me":""}"><td>${f.__r}</td><td>${pic(fu(f))}${esc(nm(f))}`+
        (id(f)?`<a href="https://app.warera.io/country/${esc(id(f))}" target="_blank" rel="noopener" title="اللعبة">↗</a><a href="https://wareradata.com/countries/${esc(slug)}-${esc(id(f))}" target="_blank" rel="noopener" title="wareradata">📊</a>`:"")+"</td>"+
        COLS.slice(1).map(([c])=>{const x=gv(f,c);return c==="bt"?`<td>${x?`<span class="pill dn">⚔ ${x}</span>`:'<span class="nu">—</span>'}</td>`:`<td>${fm(x)}</td>`}).join("")+"</tr>"}).join("");
     $("kb").querySelectorAll("tr").forEach(tr=>tr.onclick=e=>{if(e.target.tagName!=="A")detail(v[+tr.dataset.i].__o)});
@@ -350,6 +362,6 @@ function ctable(D){
   $("kper").onchange=e=>{per=+e.target.value;pg=0;draw()};
   $("kv").querySelectorAll("details select").forEach(x=>x.onchange=()=>{sel[x.dataset.s]=x.value;draw()});
   if(!C.length)$("kv").innerHTML='<p class="m">لا توجد بيانات دول.</p>';else draw()}
-dataP.then(D=>{[["muv","mus"],["ptv","parties"],["rgv","regions"]].forEach(([el,k])=>{const L=items(D[k]);
+dataP.then(D=>{buildNames(D);[["muv","mus"],["ptv","parties"],["rgv","regions"]].forEach(([el,k])=>{const L=items(D[k]);
   if(L.length)table($(el),L);else $(el).innerHTML='<p class="m">لا توجد بيانات.</p>'+((D.errors||{})[k]?'<p class="err">'+esc(D.errors[k])+'</p>':"")})});
 </script></body></html>
