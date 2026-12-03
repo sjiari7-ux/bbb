@@ -538,24 +538,53 @@ function advise(u,comp,C){const f=flat(u),g=k=>f[k],A=[],U=(C&&C.user)||{},now=D
     ok.slice(0,3).forEach(([n,l,c])=>add("tip","يمكنك الآن رفع <b>"+(SKL[n]||n)+"</b> إلى المستوى "+l+" بتكلفة "+c+" نقطة."))}
   if(!A.length)add("ok","كل شيء يبدو في مكانه حالياً. استمر!");return A}
 const AIC={warn:["#f59e0b",'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'],tip:["#38bdf8",'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'],ok:["#4ade80",'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>']};
-function view(u,comp,C,co){const cv=u.currentValues||{};
+Object.assign(LBL,{"currentValues.energy":"الطاقة","currentValues.money":"المال","currentValues.hunger":"الجوع","currentValues.health":"الصحة","currentValues.stamina":"التحمل","workerCount":"عدد العمال","production":"الإنتاج (نقاط/ساعة)","wage":"الأجر","level":"المستوى","money":"المال","estimatedValue":"القيمة التقديرية","isFull":"ممتلئة","region":"المنطقة","itemCode":"المنتج","upgradeLevel":"مستوى التطوير","income":"الدخل","cost":"التكلفة","costs":"التكاليف","profit":"الربح","revenue":"الإيراد","wages":"الأجور","total":"الإجمالي"});
+const pool=async(L,n,fn)=>{const R=new Array(L.length);let i=0;await Promise.all(Array.from({length:Math.min(n,L.length)},async()=>{while(i<L.length){const k=i++;R[k]=await fn(L[k],k)}}));return R};
+async function companyIds(key,uid){const out=[];let cur=null,n=0;
+  do{const inp={userId:uid,perPage:50};if(cur)inp.cursor=cur;let r;
+    try{r=await tc(key,"company.getCompanies",inp)}catch(e){if(n)break;r=await tc(key,"company.getCompanies",{userId:uid})}
+    items(r).forEach(x=>{const i=typeof x==="string"?x:(x&&(x._id||x.id));if(i&&!out.includes(i))out.push(i)});
+    cur=r&&!Array.isArray(r)&&typeof r==="object"?r.nextCursor:null;n++}while(cur&&n<10&&out.length<100);return out}
+const wU=x=>{const u=x&&x.user;return typeof u==="string"?u:(u&&(u._id||u.id))||(x&&(x.userId||x.user_id))||null};
+function coCard(o,P,UN){const f=flat(o.c||{}),name=f.name||f.title||("شركة "+o.id.slice(-4)),item=f.itemCode||f.item||f.product,price=item&&P[item],av=picOf(f);
+  const reg=NAMES[f.region]||NAMES[f.regionId]||NAMES[f.location];
+  const rows=Object.entries(f).filter(([k,v])=>!HIDE.test(k)&&!/(^|\.)(name|title|itemCode|item|product|region|regionId|location|user|owner)$/i.test(k)&&!/image|logo|avatar|icon/i.test(k)&&(typeof v==="number"||typeof v==="boolean"||tsOf(v))).slice(0,8)
+    .map(([k,v])=>`<div class="drow"><span>${esc(humK(k))}</span><span>${fmtv(k,v)}</span></div>`).join("");
+  const est=o.est&&typeof o.est==="object"?Object.entries(flat(o.est)).filter(([k,v])=>typeof v==="number"||typeof v==="boolean").map(([k,v])=>`<div class="drow"><span>${esc(humK(k))}</span><span>${fmtv(k,v)}</span></div>`).join(""):"";
+  const W=(o.w||[]).map(x=>({id:wU(x),n:(x.user&&x.user.username)||NAMES[wU(x)]&&NAMES[wU(x)].n||UN[wU(x)],wage:typeof x.wage==="number"?x.wage:null,j:x.joinedAt||x.createdAt}));
+  const sum=W.reduce((a,w)=>a+(w.wage||0),0);
+  const wt=W.length?`<div class="pfs" style="margin:12px 0 4px">العمال (${W.length}) · مجموع الأجور ${num(sum)}</div><div class="tw"><table><thead><tr><th>العامل</th><th>الأجر</th><th>منذ</th></tr></thead><tbody>`+
+    W.map(w=>`<tr><td>${esc(w.n||(w.id?w.id.slice(-6):"—"))}</td><td>${w.wage!=null?num(w.wage):"—"}</td><td>${w.j&&tsOf(w.j)?esc(rel(tsOf(w.j))):"—"}</td></tr>`).join("")+`</tbody></table></div>`:'<p class="m">لا عمال مسجّلون (أو لم يُرجعهم API).</p>';
+  return `<div class="tile" style="margin:10px 0"><b style="font-size:16px">${pic(av).trim()} ${esc(name)}</b>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${item?`<span class="bdg">${esc(item)}</span>`:""}${reg?`<span class="bdg">${esc(reg.n)}</span>`:""}${price!=null?`<span class="bdg" style="color:#4ade80">سعر الوحدة الآن: ${num(price)}</span>`:""}</div>${rows}
+${est?`<div class="pfs" style="margin:12px 0 4px">تقدير الدخل (من API)</div>${est}`:""}${wt}
+<details><summary class="m">كل حقول الشركة</summary><div class="tw"><table>${Object.entries(f).filter(([k])=>!HIDE.test(k)).map(([k,v])=>`<tr><th>${esc(humK(k))}</th><td style="white-space:normal;max-width:none">${fmtv(k,v)}</td></tr>`).join("")}</table></div></details></div>`}
+function view(u,comp,C,cos,P,UN){const cv=u.currentValues||{};
   const bars=Object.entries(cv).map(([n,v])=>{const val=typeof v==="number"?v:(v&&typeof v==="object"?(v.value??v.current):null);if(typeof val!=="number")return"";
     const m=maxOf(n,u,C);const pc=m?Math.max(0,Math.min(100,val/m*100)):null;
     return pc==null?`<div><small><span>${esc(CVL[n]||n)}</span><b style="color:var(--tx)">${num(val)}</b></small></div>`:`<div><small><span>${esc(CVL[n]||n)}</span><b style="color:var(--tx)">${num(val)} / ${num(m)}</b></small><div class="bar"><i style="width:${pc}%;background:${CVC[n]||"var(--ac2)"}"></i></div></div>`}).join("");
   const adv=advise(u,comp,C).map(([t,x])=>`<div class="adv ${t}">${svgi(AIC[t][0],AIC[t][1])}<div>${x}</div></div>`).join("");
-  const cos=items(co).map(c=>{const f=flat(c),n=f.name||f.title||"شركة",av=picOf(f);const rows=Object.entries(f).filter(([k,v])=>!HIDE.test(k)&&!/name|title|image|logo|avatar/i.test(k)&&(typeof v==="number"||typeof v==="boolean"||tsOf(v))).slice(0,6)
-    .map(([k,v])=>`<div class="drow"><span>${esc(humK(k))}</span><span>${fmtv(k,v)}</span></div>`).join("");return`<div class="tile" style="margin:8px 0"><b style="font-size:15px">${pic(av).trim()} ${esc(n)}</b>${rows}</div>`}).join("");
+  const tw=cos.reduce((a,o)=>a+(o.w||[]).length,0);
   return (pub?'<p class="err">تعذّر الاتصال بالرمز من المتصفح (غالباً CORS)، فعرضتُ البيانات العامة فقط.</p>':"")+profileHTML(u,comp,pub?"بيانات عامة":"حسابك عبر رمز API")+
    (bars?`<div class="pfs">حالتي الآن</div><div class="bars">${bars}</div>`:"")+`<div class="pfs">نصائح لك</div>${adv}`+
-   (cos?`<div class="pfs">شركاتي (${items(co).length})</div>${cos}`:"")+
-   '<p class="m" style="margin-top:14px">النصائح مبنية على قواعد اللعبة المنشورة (config) وبياناتك، وهي إرشادات عامة وليست مضمونة.</p>'}
+   (cos.length?`<div class="pfs">شركاتي (${cos.length}) · مجموع العمال ${tw}</div>`+cos.map(o=>coCard(o,P,UN)).join(""):"")+
+   '<p class="m" style="margin-top:14px">الإنتاج بنقاط في الساعة، أما الأجور والتكاليف فمال. تُعرض الحقول كما يرجعها API. النصائح عامة وليست مضمونة.</p>'}
 async function run(){const q=$("meu").value.trim(),key=$("mek").value.trim(),out=$("mev");
   if(!q){out.innerHTML='<p class="err">اكتب اسم المستخدم أولاً.</p>';return}
   try{if($("mer").checked)localStorage.setItem("we_k",JSON.stringify([q,key]));}catch(e){}
   out.innerHTML='<p class="m">جاري التحليل…</p>';pub=false;
   try{const id=await resolve(q,key);
-    const[u,co,C]=await Promise.all([tc(key,"user.getUserLite",{userId:id}),tc(key,"company.getCompanies",{userId:id}).catch(()=>null),getJ("config.json").catch(()=>({}))]);
-    out.innerHTML=view(u,co?items(co).length:null,C,co)}
+    const[u,ids,C,D]=await Promise.all([tc(key,"user.getUserLite",{userId:id}),companyIds(key,id).catch(()=>[]),getJ("config.json").catch(()=>({})),getJ("data.json").catch(()=>({}))]);
+    buildNames(D);
+    out.innerHTML='<p class="m">جاري جلب '+ids.length+' شركة وعمالها…</p>';
+    const cos=await pool(ids.slice(0,30),4,async cid=>{
+      const c=await tc(key,"company.getById",{companyId:cid}).catch(()=>null);
+      const w=await tc(key,"worker.getWorkers",{companyId:cid}).then(r=>Array.isArray(r)?r:(r&&r.workers)||items(r)).catch(()=>[]);
+      const est=key&&!pub?await tc(key,"employee.getCompanyEstimate",{companyId:cid}).catch(()=>null):null;
+      return{id:cid,c,w,est}});
+    const UN={};const need=[...new Set(cos.flatMap(o=>(o.w||[]).map(wU)).filter(i=>i&&!NAMES[i]))].slice(0,40);
+    await pool(need,4,async i=>{try{const x=await tc(key,"user.getUserLite",{userId:i});if(x&&x.username)UN[i]=x.username}catch(e){}});
+    out.innerHTML=view(u,ids.length,C,cos,D.prices||{},UN)}
   catch(e){out.innerHTML='<p class="err">فشل التحليل: '+esc(e.message||e)+'</p>'}}
 $("meg").onclick=run;$("meu").onkeydown=$("mek").onkeydown=e=>{if(e.key==="Enter")run()};
 $("mef").onclick=()=>{try{localStorage.removeItem("we_k")}catch(e){}$("mek").value="";$("mer").checked=false;$("mev").innerHTML='<p class="m">تم مسح المفتاح من هذا المتصفح.</p>'};
