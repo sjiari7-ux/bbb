@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أدوات WarEra</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2f1;--bg2:#e3eae8;--card:#fff;--tx:#10201c;--mut:#5b6e69;--ac:#c1272d;--ac2:#006233;--bd:#d3ddda;--up:#117a43;--dn:#c1272d;--sh:0 6px 24px rgba(16,32,28,.08);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1210;--bg2:#101b18;--card:#14211e;--tx:#e8f1ee;--mut:#8fa8a1;--ac:#ef4b52;--ac2:#2fbf7a;--bd:#223833;--up:#3ddc8c;--dn:#ff6b72;--sh:0 6px 24px rgba(0,0,0,.35);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1210;--bg2:#101b18;--card:#14211e;--tx:#e8f1ee;--mut:#8fa8a1;--ac:#ef4b52;--ac2:#2fbf7a;--bd:#223833;--up:#3ddc8c;--dn:#ff6b72;--sh:0 6px 24px rgba(0,0,0,.35);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7;
+background-image:radial-gradient(circle at 15% 0,var(--bg2),transparent 45%)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.hero{max-width:960px;margin:auto;padding:36px 18px 14px;display:flex;gap:16px;align-items:center}
+.logo{width:56px;height:56px;border-radius:16px;background:var(--ac);display:grid;place-items:center;color:#fff;font-size:28px;box-shadow:var(--sh);flex:none;
+border-bottom:5px solid var(--ac2)}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.3px}
+.hero p{margin:2px 0 0;color:var(--mut)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--bd)}
+.tabs{max-width:960px;margin:auto;padding:10px 18px;display:flex;gap:6px;overflow-x:auto}
+.tabs button{font:inherit;font-weight:600;padding:9px 18px;border-radius:10px;border:0;background:transparent;color:var(--mut);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--ac);color:#fff}
+main{max-width:960px;margin:20px auto;padding:0 18px 48px}
+section{display:none}section.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;box-shadow:var(--sh);margin-bottom:16px}
+.card h2{margin:0 0 6px;font-size:17px}
+.m{color:var(--mut);font-size:13.5px}
+textarea,input{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+textarea{min-height:84px;direction:ltr;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+input:focus,textarea:focus{outline:2px solid var(--ac2);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px;font-weight:600}
+.btn{margin-top:10px;padding:10px 20px;border:0;border-radius:10px;background:var(--ac2);color:#fff;cursor:pointer;font:inherit;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;border-inline-start:5px solid var(--ac2)}
+.stat small{display:block;color:var(--mut);font-size:12.5px}.stat b{font-size:19px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:12px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--bd)}
+th{cursor:pointer;color:var(--mut);font-size:13px;font-weight:600;user-select:none}
+tbody tr:hover{background:var(--bg)}td:first-child{font-weight:700}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.up{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
+.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,transparent)}
+.nu{color:var(--mut)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 14px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.res div{background:var(--bg);border-radius:12px;padding:12px 14px}.res small{color:var(--mut);display:block;font-size:12.5px}.res b{font-size:20px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.links a{display:block;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;text-decoration:none;color:var(--tx);box-shadow:var(--sh);transition:transform .15s}
+.links a:hover{transform:translateY(-3px)}.links b{display:block;color:var(--ac)}.links span{font-size:13px;color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:12.5px;padding:0 18px 28px}
+
+nav .tabs{flex-wrap:nowrap}
+select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin:0 0 10px}
+.av{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle}
+h3{margin:14px 0 4px;font-size:15px;color:var(--ac2)}
+.err{color:var(--dn);font-size:13px;direction:ltr;text-align:left}
+td{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style></head><body>
+<div class="hero"><div class="logo">★</div><div><h1>أدوات WarEra</h1><p id="meta">جاري تحميل البيانات…</p></div></div>
+<nav><div class="tabs" id="tabs"></div></nav>
+<main>
+<section id="p"><div class="stats" id="stats"></div><div class="card"><input id="q" placeholder="ابحث عن مورد..."><div class="tw"><table><thead><tr><th data-k="code">المورد ⇅</th><th data-k="price">السعر ⇅</th><th data-k="chg">التغيّر ⇅</th></tr></thead><tbody id="b"></tbody></table></div></div></section>
+<section id="o"><div class="card"><h2>دفتر الأوامر</h2><select id="os"></select><div id="ov"></div></div></section>
+<section id="u"><div class="card"><h2>لاعبو المغرب</h2><div id="uv"></div></div></section>
+<section id="b2"><div class="card"><h2>المعارك النشطة</h2><div id="bv"></div></div></section>
+<section id="r"><div class="card"><h2>الترتيب</h2><select id="rs"></select><div id="rv"></div></div></section>
+<section id="w"><div class="card"><h2>عروض العمل</h2><div id="wv"></div></div></section>
+<section id="c"><div class="card"><h2>حاسبة الربحية</h2>
+<label>اختر مورداً لملء سعر البيع تلقائياً</label><select id="cs"></select>
+<div class="g"><div><label>تكلفة إنتاج الوحدة</label><input id="cost" type="number" step="any" value="0.4"></div>
+<div><label>سعر بيع الوحدة</label><input id="sell" type="number" step="any" value="0.5"></div>
+<div><label>عدد الوحدات يومياً</label><input id="n" type="number" step="any" value="100"></div>
+<div><label>رسوم السوق %</label><input id="fee" type="number" step="any" value="0"></div></div>
+<div class="res" id="out"></div></div></section>
+<section id="e"><div class="card"><h2>حالة البيانات</h2><p class="m" id="upd"></p><div id="errs"></div></div>
+<div class="links">
+<a href="https://app.warera.io" target="_blank" rel="noopener"><b>اللعبة الرسمية</b><span>app.warera.io</span></a>
+<a href="https://api2.warera.io/docs/" target="_blank" rel="noopener"><b>توثيق API الرسمي</b><span>api2.warera.io/docs</span></a>
+<a href="https://intel.warera.wiki/builder" target="_blank" rel="noopener"><b>Build Optimizer</b><span>توزيع المهارات والعتاد</span></a>
+<a href="https://wareradata.com/users" target="_blank" rel="noopener"><b>Warera Data</b><span>ترتيب اللاعبين</span></a></div></section>
+</main>
+<footer>أداة غير رسمية، غير تابعة للعبة WarEra</footer>
+<script>
+const $=id=>document.getElementById(id);
+const TABS=[["p","الأسعار"],["o","دفتر الأوامر"],["u","لاعبو المغرب"],["b2","المعارك"],["r","الترتيب"],["w","عروض العمل"],["c","الربحية"],["e","حول"]];
+$("tabs").innerHTML=TABS.map(([i,t],n)=>`<button data-t="${i}" class="${n?'':'on'}">${t}</button>`).join("");
+function show(i){document.querySelectorAll(".tabs button,section").forEach(e=>e.classList.remove("on"));
+  document.querySelector(`.tabs [data-t="${i}"]`).classList.add("on");$(i).classList.add("on")}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));show("p");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function items(x){if(Array.isArray(x))return x;if(x&&typeof x==="object"){
+  for(const k of["items","results","users","data","countries"])if(Array.isArray(x[k]))return x[k];
+  for(const v of Object.values(x))if(Array.isArray(v))return v}return[]}
+function flat(o){const r={};for(const[k,v]of Object.entries(o||{})){if(k==="__v")continue;
+  if(v===null||typeof v!=="object")r[k]=v;
+  else if(!Array.isArray(v))for(const[k2,v2]of Object.entries(v))if(v2===null||typeof v2!=="object")r[k+"."+k2]=v2}return r}
+function cell(k,v){if(typeof v==="string"&&/^https?:\/\//.test(v)&&/avatar|image|picture|logo|icon/i.test(k))
+  return `<img class="av" loading="lazy" src="${esc(v)}" alt="">`;return v==null?"":esc(v)}
+function table(el,rows){
+  rows=rows.map(flat);if(!rows.length){el.innerHTML='<p class="m">لا توجد بيانات.</p>';return}
+  const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))].slice(0,14);let key=null,dir=1,q="";
+  el.innerHTML='<input placeholder="ابحث..." style="margin-bottom:8px"><div class="tw"><table><thead></thead><tbody></tbody></table></div>';
+  const th=el.querySelector("thead"),tb=el.querySelector("tbody");
+  function draw(){let r=rows.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));
+    if(key)r=[...r].sort((a,b)=>{const x=a[key],y=b[key];return(typeof x==="number"&&typeof y==="number"?x-y:String(x??"").localeCompare(String(y??"")))*dir});
+    th.innerHTML="<tr>"+cols.map(c=>`<th data-c="${esc(c)}">${esc(c)} ⇅</th>`).join("")+"</tr>";
+    tb.innerHTML=r.slice(0,300).map(x=>"<tr>"+cols.map(c=>`<td>${cell(c,x[c])}</td>`).join("")+"</tr>").join("");
+    th.querySelectorAll("th").forEach(h=>h.onclick=()=>{const c=h.dataset.c;dir=key===c?-dir:1;key=c;draw()})}
+  el.querySelector("input").oninput=e=>{q=e.target.value.toLowerCase();draw()};draw()}
+function any(el,d){el.innerHTML="";
+  if(Array.isArray(d)){const c=document.createElement("div");el.appendChild(c);return table(c,d)}
+  if(d&&typeof d==="object"){const sc=Object.entries(flat(d)).filter(([,v])=>v!==null);
+    if(sc.length)el.insertAdjacentHTML("beforeend",`<p class="m">${sc.map(([k,v])=>esc(k)+": <b>"+esc(v)+"</b>").join(" · ")}</p>`);
+    for(const[k,v]of Object.entries(d))if(Array.isArray(v)){el.insertAdjacentHTML("beforeend",`<h3>${esc(k)}</h3>`);
+      const c=document.createElement("div");el.appendChild(c);table(c,v)}}
+  else el.innerHTML='<p class="m">لا توجد بيانات.</p>'}
+function picker(sel,box,obj){const ks=Object.keys(obj||{});sel.innerHTML=ks.map(k=>`<option>${esc(k)}</option>`).join("");
+  const go=()=>any(box,obj[sel.value]);sel.onchange=go;ks.length?go():box.innerHTML='<p class="m">لا توجد بيانات.</p>'}
+let rows=[],key="code",dir=1;
+function drawP(){const q=$("q").value.toLowerCase();
+  const r=rows.filter(x=>x.code.toLowerCase().includes(q)).sort((a,b)=>{const x=a[key]??-1e9,y=b[key]??-1e9;return(x>y?1:x<y?-1:0)*dir});
+  $("b").innerHTML=r.map(x=>`<tr><td>${esc(x.code)}</td><td>${x.price}</td><td>${x.chg==null?'<span class="nu">—</span>':
+   `<span class="pill ${x.chg>0?'up':x.chg<0?'dn':'nu'}">${x.chg>0?'▲':x.chg<0?'▼':''} ${x.chg.toFixed(2)}%</span>`}</td></tr>`).join("")}
+$("q").oninput=drawP;
+document.querySelectorAll("#p th").forEach(h=>h.onclick=()=>{const k=h.dataset.k;dir=key===k?-dir:1;key=k;drawP()});
+function calc(){const c=+$("cost").value,s=+$("sell").value,n=+$("n").value,f=+$("fee").value/100;
+  const pu=s*(1-f)-c,day=pu*n,roi=c>0?pu/c*100:0,k=v=>v>=0?'var(--up)':'var(--dn)';
+  $("out").innerHTML=`<div><small>ربح الوحدة</small><b style="color:${k(pu)}">${pu.toFixed(4)}</b></div><div><small>الربح اليومي</small><b style="color:${k(day)}">${day.toFixed(2)}</b></div><div><small>العائد على التكلفة</small><b style="color:${k(roi)}">${roi.toFixed(1)}%</b></div>`}
+document.querySelectorAll("#c input").forEach(i=>i.oninput=calc);calc();
+fetch("data.json?t="+Date.now()).then(r=>r.json()).then(D=>{
+  const P=D.prices||{},V=D.prev||{};
+  rows=Object.entries(P).map(([code,price])=>({code,price,chg:V[code]?(price-V[code])/V[code]*100:null}));drawP();
+  const c=rows.filter(r=>r.chg!=null).sort((a,b)=>b.chg-a.chg),f=r=>r?esc(r.code)+" "+r.chg.toFixed(1)+"%":"—";
+  $("stats").innerHTML=`<div class="stat"><small>عدد الموارد</small><b>${rows.length}</b></div><div class="stat"><small>أكبر ارتفاع</small><b>${f(c[0])}</b></div><div class="stat"><small>أكبر انخفاض</small><b>${f(c[c.length-1])}</b></div>`;
+  picker($("os"),$("ov"),D.orders);table($("uv"),items(D.users));any($("bv"),D.battles);
+  picker($("rs"),$("rv"),D.rankings);any($("wv"),D.workOffers);
+  $("cs").innerHTML='<option value="">—</option>'+rows.map(r=>`<option value="${r.price}">${esc(r.code)} (${r.price})</option>`).join("");
+  $("cs").onchange=e=>{if(e.target.value){$("sell").value=e.target.value;calc()}};
+  const t=D.updated?new Date(D.updated*1000).toLocaleString("ar-MA"):"—";
+  $("meta").textContent="آخر تحديث للبيانات: "+t;$("upd").textContent="آخر تحديث: "+t;
+  const e=Object.entries(D.errors||{});
+  $("errs").innerHTML=e.length?"<h3>أجزاء لم تُجلب</h3>"+e.map(([k,v])=>`<p class="err">${esc(k)}: ${esc(v)}</p>`).join(""):'<p class="m">كل الأجزاء جُلبت بنجاح.</p>'
+}).catch(()=>{$("meta").textContent="لا توجد بيانات بعد. شغّل Update data من تبويب Actions."});
+</script></body></html>
