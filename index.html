@@ -20,6 +20,20 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--
 .tabs{display:flex;gap:2px;overflow-x:auto;padding:0 12px;max-width:1240px;margin:auto}
 .tabs button{font:inherit;font-size:13px;font-weight:600;padding:11px 13px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--mut);cursor:pointer;white-space:nowrap}
 .tabs button svg,section h2 svg{width:16px;height:16px;flex:none;vertical-align:-3px;margin-inline-end:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}section h2 svg{width:20px;height:20px;vertical-align:-4px}
+.pfh{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.pfa{width:68px;height:68px;border-radius:14px;background:var(--head);border:1px solid var(--bd);object-fit:cover;display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--ac);flex:none}
+.pfn{font-size:21px;font-weight:800;line-height:1.3}
+.pfc{display:flex;align-items:center;gap:6px;color:var(--mut);margin:2px 0 6px}
+.pfc img{height:14px;border-radius:2px}
+.bdg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:2px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--head);margin:0 0 4px;margin-inline-end:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.tile{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.tile small{color:var(--mut);display:flex;align-items:center;gap:6px;font-size:12px}
+.tile b{font-size:21px;font-weight:800}
+.tile svg,.drow svg,.bdg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pfs{font-size:13px;font-weight:800;color:var(--mut);margin:18px 0 6px;letter-spacing:.3px}
+.drow{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--bd)}
+.drow>span:nth-of-type(1){flex:1;color:var(--mut)}
 .tabs button:hover{color:var(--tx)}
 .tabs button.on{color:#fff;border-bottom-color:var(--ac)}
 main{max-width:1240px;margin:0 auto;padding:16px 16px 48px}
@@ -223,7 +237,7 @@ fetch("data.json?t="+Date.now()).then(r=>r.json()).then(D=>{buildNames(D);
 /* ===== إضافات: نافذة التفاصيل، التاريخ، البحث، الدول، الخريطة، الوصفات ===== */
 document.body.insertAdjacentHTML("beforeend",'<div id="md" hidden><div class="mc"><button id="mx">✕</button><div id="mb"></div></div></div>');
 $("mx").onclick=()=>{$("md").hidden=true};$("md").onclick=e=>{if(e.target.id==="md")$("md").hidden=true};
-function detail(o){const f=flat(o);
+function detail(o){const f=flat(o);if(f.username&&!f.name){$("mb").innerHTML=profileHTML(o);$("md").hidden=false;return}
   $("mb").innerHTML='<h2>'+esc(f.username||f.name||f.title||f.code||"تفاصيل")+'</h2><table>'+
    Object.entries(f).map(([k,v])=>`<tr><th>${esc(k)}</th><td style="white-space:normal;max-width:none">${cell(k,v)}</td></tr>`).join("")+
    '</table><details><summary class="m">JSON</summary><pre style="direction:ltr;overflow:auto;font-size:12px">'+esc(JSON.stringify(o,null,1))+'</pre></details>';
@@ -392,6 +406,43 @@ function ctable(D){buildNames(D);
 dataP.then(D=>{buildNames(D);[["muv","mus"],["ptv","parties"],["rgv","regions"]].forEach(([el,k])=>{const L=items(D[k]);
   if(L.length)table($(el),L);else $(el).innerHTML='<p class="m">لا توجد بيانات.</p>'+((D.errors||{})[k]?'<p class="err">'+esc(D.errors[k])+'</p>':"")})});
 
+
+/* ===== عرض ملف لاعب بشكل واضح (بدون أسماء الحقول التقنية) ===== */
+const LBL={"username":"اسم المستخدم","country":"الدولة","isActive":"نشط","militaryRank":"الرتبة العسكرية","createdAt":"تاريخ إنشاء الحساب","companiesCount":"عدد الشركات","stats.damagesCount":"إجمالي الضرر","leveling.level":"المستوى","leveling.totalXp":"إجمالي الخبرة (XP)","leveling.xp":"الخبرة الحالية","leveling.dailyXpLeft":"الخبرة اليومية المتبقية","leveling.availableSkillPoints":"نقاط مهارة متاحة","leveling.spentSkillPoints":"نقاط مهارة مصروفة","leveling.totalSkillPoints":"مجموع نقاط المهارة","leveling.freeReset":"إعادة توزيع مجانية","leveling.prestige":"البريستيج","leveling.prestigeLevel":"مستوى البريستيج","infos.isPremium":"بريميوم","infos.premiumMonthsCount":"أشهر البريميوم","infos.colorScheme":"لون الواجهة","infos.font":"الخط","infos.usernameEffect":"تأثير الاسم","dates.lastConnectionAt":"آخر اتصال","dates.lastWorkAt":"آخر عمل","dates.lastDailyRewardClaimedAt":"آخر مكافأة يومية","dates.lastDailyCalendarClaimedAt":"آخر تقويم يومي","dates.citizenSince":"مواطن منذ","dates.lastSkillsResetAt":"آخر إعادة توزيع للمهارات","dates.lastCitizenshipChangeAt":"آخر تغيير للجنسية","dates.lastFiredFromGovAt":"آخر فصل من الحكومة","dates.lastHelpAskedAt":"آخر طلب مساعدة","dates.lastFreeTravelHomeAt":"آخر سفر مجاني للوطن","dates.lastComebackClaimedAt":"آخر مكافأة عودة","dates.missionXpCompensatedAt":"آخر تعويض مهام","dates.lastManagerCareAt":"آخر رعاية مدير"};
+const SKL={energy:"الطاقة",health:"الصحة",hunger:"الجوع",stamina:"التحمل",attack:"الهجوم",precision:"الدقة",criticalChance:"فرصة الضربة الحرجة",criticalDamages:"الضرر الحرج",armor:"الدرع",dodge:"المراوغة",lootChance:"حظ الغنائم",production:"الإنتاج",management:"الإدارة",entrepreneurship:"ريادة الأعمال",companies:"الشركات",fightSkills:"مهارات القتال"};
+const HIDE=/^(_id|_ts|__v)$|CheckAt$|^dates\.lastSeen/;
+const humK=k=>LBL[k]||k.split(".").pop().replace(/([A-Z])/g," $1").toLowerCase();
+const tsOf=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v)?Date.parse(v):null;
+const RTF=new Intl.RelativeTimeFormat("ar",{numeric:"auto"});
+function rel(t){const s=Math.round((t-Date.now())/1000),a=Math.abs(s);
+  for(const[n,u]of[[31536000,"year"],[2592000,"month"],[86400,"day"],[3600,"hour"],[60,"minute"]])if(a>=n)return RTF.format(Math.round(s/n),u);return "الآن"}
+function fmtv(k,v){if(v==null)return "—";const t=tsOf(v);
+  if(t)return `<span title="${esc(new Date(t).toLocaleString("ar-MA"))}">${esc(rel(t))}</span> <span class="m">· ${esc(new Date(t).toLocaleDateString("ar-MA"))}</span>`;
+  if(typeof v==="boolean")return v?"نعم":"لا";
+  if(typeof v==="number")return v.toLocaleString("en-US",{maximumFractionDigits:2});
+  if(/^[0-9a-f]{24}$/i.test(v))return NAMES[v]?pic(NAMES[v].i)+esc(NAMES[v].n):"—";
+  return cell(k,v)}
+const svgi=(c,p)=>`<svg viewBox="0 0 24 24" style="color:${c}" aria-hidden="true">${p}</svg>`;
+const PI={star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+ swords:ICONS.b2[1],shield:ICONS.mu[1],job:ICONS.w[1],trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',zap:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ crown:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dot:'<circle cx="12" cy="12" r="4"/>'};
+function profileHTML(u,comp,src){const f=flat(u),g=(...k)=>{for(const x of k)if(f[x]!=null)return f[x]};
+  const name=String(g("username")||"?"),cn=NAMES[g("country")],av=picOf(f);
+  const bd=[];if(g("infos.isPremium"))bd.push(["#fbbf24",PI.crown,"بريميوم"]);
+  bd.push(g("isActive")===false?["#8b8b8b",PI.dot,"غير نشط"]:["#4ade80",PI.dot,"نشط"]);
+  if(g("leveling.prestigeLevel")>0)bd.push(["#a78bfa",PI.star,"بريستيج "+g("leveling.prestigeLevel")]);
+  const sp=g("leveling.spentSkillPoints"),tp=g("leveling.totalSkillPoints"),co=comp!=null?comp:g("companiesCount");
+  const T=[["المستوى",g("leveling.level"),"#fbbf24",PI.star],["إجمالي الضرر",g("stats.damagesCount"),"#f87171",PI.swords],["الرتبة العسكرية",g("militaryRank"),"#ef4444",PI.shield],
+   ["الشركات",co,"#60a5fa",PI.job],["إجمالي الخبرة",g("leveling.totalXp"),"#4ade80",PI.trend],["نقاط المهارة",tp!=null?(sp!=null?sp+" / "+tp:tp):null,"#a78bfa",PI.zap]].filter(a=>a[1]!=null);
+  const D=["dates.lastConnectionAt","dates.lastWorkAt","dates.lastDailyRewardClaimedAt","dates.citizenSince","createdAt"].filter(k=>f[k]!=null);
+  let sk="";if(u.skills&&typeof u.skills==="object")sk=Object.entries(u.skills).map(([n,v])=>{const l=typeof v==="number"?v:(v&&typeof v==="object"?(v.level??v.total):null);return typeof l==="number"?`<span class="bdg">${esc(SKL[n]||n)} <b>${l}</b></span>`:""}).join("");
+  return `<div class="pfh">${av?`<img class="pfa" src="${esc(av)}" alt="" onerror="this.outerHTML='<div class=&quot;pfa&quot;>${esc(name[0]||"?").toUpperCase()}</div>'">`:`<div class="pfa">${esc(name[0]||"?").toUpperCase()}</div>`}
+<div><div class="pfn">${esc(name)}</div>${cn?`<div class="pfc">${pic(cn.i).trim()}<span>${esc(cn.n)}</span></div>`:""}<div>${bd.map(([c,p,t])=>`<span class="bdg" style="color:${c}">${svgi(c,p)}${t}</span>`).join("")}</div></div></div>`+
+  (src?`<p class="m">المصدر: ${esc(src)}</p>`:"")+
+  `<div class="tiles">${T.map(([k,v,c,p])=>`<div class="tile"><small style="color:${c}">${svgi(c,p)}<span style="color:var(--mut)">${k}</span></small><b>${fmtv("",v)}</b></div>`).join("")}</div>`+
+  (D.length?`<div class="pfs">النشاط والتواريخ</div>`+D.map(k=>`<div class="drow">${svgi("#8b8b8b",PI.clock)}<span>${humK(k)}</span><span>${fmtv(k,f[k])}</span></div>`).join(""):"")+
+  (sk?`<div class="pfs">المهارات</div><div>${sk}</div>`:"")+
+  `<details style="margin-top:16px"><summary class="m">كل البيانات التفصيلية</summary><div class="tw"><table>`+Object.entries(f).filter(([k])=>!HIDE.test(k)).map(([k,v])=>`<tr><th>${esc(humK(k))}</th><td style="white-space:normal;max-width:none">${fmtv(k,v)}</td></tr>`).join("")+`</table></div></details>`}
 /* ===== ملف لاعب ===== */
 (function(){
 const API="https://api2.warera.io/trpc/";
@@ -403,16 +454,7 @@ function ids(x,out=new Set(),dep=0){if(dep>6||x==null)return out;
   else if(typeof x==="object"){if(x.username&&(x._id||x.id))out.add(x._id||x.id);else Object.values(x).forEach(v=>ids(v,out,dep+1))}
   return out}
 const num=v=>typeof v==="number"?v.toLocaleString("en-US",{maximumFractionDigits:2}):(v==null?"—":esc(String(v)));
-function card(u,comp,src){const f=flat(u);
-  const g=(...k)=>{for(const x of k)if(f[x]!=null)return f[x]};
-  const st=[["المستوى",g("leveling.level")],["الضرر (damage)",g("stats.damagesCount")],["الرتبة العسكرية",g("militaryRank")],
-   ["الشركات",comp!=null?comp:g("companiesCount")],["XP الكلي",g("leveling.totalXp")],["نقاط المهارة",g("leveling.totalSkillPoints")],
-   ["آخر اتصال",g("dates.lastConnectionAt")?new Date(g("dates.lastConnectionAt")).toLocaleString("ar-MA"):null],["نشط",g("isActive")==null?null:(g("isActive")?"نعم":"لا")]]
-   .filter(a=>a[1]!=null);
-  $("pfv").innerHTML='<h3>'+esc(g("username")||"")+' <span class="m">('+src+')</span></h3><div class="stats">'+
-   st.map(([k,v])=>`<div class="stat"><small>${k}</small><b>${num(v)}</b></div>`).join("")+'</div>'+
-   '<div class="tw"><table>'+Object.entries(f).map(([k,v])=>`<tr><th>${esc(k)}</th><td style="white-space:normal;max-width:none">${cell(k,v)}</td></tr>`).join("")+'</table></div>'+
-   '<details><summary class="m">JSON</summary><pre style="direction:ltr;overflow:auto;font-size:12px">'+esc(JSON.stringify(u,null,1))+'</pre></details>'}
+function card(u,comp,src){$("pfv").innerHTML=profileHTML(u,comp,src)}
 async function run(){
   const q=$("pfq").value.trim();if(!q)return;const out=$("pfv");out.innerHTML='<p class="m">جاري البحث…</p>';
   const ql=q.toLowerCase();
