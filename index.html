@@ -5,7 +5,7 @@
 <title>أدوات WarEra</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-:root{--bg:#070707;--card:#111;--panel:#0d0d0d;--head:#1a1a1a;--tx:#e8e8e8;--mut:#8b8b8b;--ac:#f59e0b;--ac2:#3b9eff;--bd:#272727;--up:#4ade80;--dn:#f87171;--on:#000;color-scheme:dark;
+:root{--bg:#0b1113;--card:#101a1d;--panel:#0e1618;--head:#16232a;--tx:#e6ecee;--mut:#7f9298;--ac:#f5b027;--ac2:#3b9eff;--bd:#1f2f35;--up:#4ade80;--dn:#f87171;--on:#000;color-scheme:dark;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
@@ -115,6 +115,16 @@ tbody tr[data-i]{cursor:pointer}
 tr.me,tr.me:nth-child(even){background:color-mix(in srgb,var(--ac) 14%,#0e0e0e)}
 td a{color:var(--ac2);text-decoration:none;margin-inline-start:6px}
 @media (max-width:899px){.mo{grid-template-columns:1fr}.hero{padding:10px 14px}main{padding:12px 10px 40px}}
+
+/* ===== WarEra look ===== */
+.tile,.co,.adv,.kv>div{border-radius:8px;background:linear-gradient(180deg,#121e22,#0d1618);border-color:#1f2f35}
+.tile{box-shadow:inset 0 -3px 0 #0003}
+.ii{width:30px;height:30px;vertical-align:-9px;border-radius:7px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc,#9ca3af) 22%,#0b1113),color-mix(in srgb,var(--rc,#9ca3af) 8%,#0b1113));border:1px solid color-mix(in srgb,var(--rc,#9ca3af) 45%,#0b1113);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--rc,#9ca3af) 30%,transparent),0 1px 0 #0006;padding:3px}
+.ii svg{width:100%;height:100%;filter:drop-shadow(0 1px 0 #0008)}
+.ii img{background:transparent;border-radius:0;padding:2px}
+.coin{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-inline-end:4px}
+.px{display:inline-flex;align-items:center;font-weight:800;color:#f5d37a}
+.px::before{content:"";width:14px;height:14px;margin-inline-end:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23f5b027'/%3E%3Ccircle cx='12' cy='12' r='7.2' fill='none' stroke='%23b86f0a' stroke-width='1.6' stroke-dasharray='2.2 1.6'/%3E%3Cpath d='M8 8.5c1.5-1 5.5-1 8 0' stroke='%23fff6' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 </style></head><body>
 <div class="hero"><div class="logo">⚔</div><div><h1>أدوات WarEra</h1><p id="meta">جاري تحميل البيانات…</p></div></div>
 <nav><div class="tabs" id="tabs"></div></nav>
@@ -520,7 +530,7 @@ const iconDef=code=>IBASE+(IMG[code]||code+".webp")+IV;
 const iconSrc=code=>ICON?ICON.replace("{code}",code):(SKIN[code]||iconDef(code));
 function itemIcon(code){const r=RAR[code];if(!r)return"";const c=RCOL[r]||RCOL.common,path=IP[code]||IP[String(code).replace(/\d+$/,"")];if(!path)return"";
   const src=iconSrc(code),fb=src!==iconDef(code)&&!ICON?iconDef(code):"";
-  return `<span class="ii" data-code="${esc(code)}" title="${esc(code)}"><svg viewBox="0 0 24 24" fill="${c}22" stroke="${c}" aria-hidden="true">${path}</svg><img src="${esc(src)}" alt="" loading="lazy" ${fb?`data-f="${esc(fb)}" `:""}onerror="if(this.dataset.f&&this.src!==this.dataset.f){this.src=this.dataset.f}else this.remove()"></span>`}
+  return `<span class="ii" style="--rc:${c}" data-code="${esc(code)}" title="${esc(code)}"><svg viewBox="0 0 24 24" fill="${c}40" stroke="${c}" aria-hidden="true">${path}</svg><img src="${esc(src)}" alt="" loading="lazy" ${fb?`data-f="${esc(fb)}" `:""}onerror="if(this.dataset.f&&this.src!==this.dataset.f){this.src=this.dataset.f}else this.remove()"></span>`}
 /* ===== عرض ملف لاعب بشكل واضح (بدون أسماء الحقول التقنية) ===== */
 const LBL={"username":"اسم المستخدم","country":"الدولة","isActive":"نشط","militaryRank":"الرتبة العسكرية","createdAt":"تاريخ إنشاء الحساب","companiesCount":"عدد الشركات","stats.damagesCount":"إجمالي الضرر","leveling.level":"المستوى","leveling.totalXp":"إجمالي الخبرة (XP)","leveling.xp":"الخبرة الحالية","leveling.dailyXpLeft":"الخبرة اليومية المتبقية","leveling.availableSkillPoints":"نقاط مهارة متاحة","leveling.spentSkillPoints":"نقاط مهارة مصروفة","leveling.totalSkillPoints":"مجموع نقاط المهارة","leveling.freeReset":"إعادة توزيع مجانية","leveling.prestige":"البريستيج","leveling.prestigeLevel":"مستوى البريستيج","infos.isPremium":"بريميوم","infos.premiumMonthsCount":"أشهر البريميوم","infos.colorScheme":"لون الواجهة","infos.font":"الخط","infos.usernameEffect":"تأثير الاسم","dates.lastConnectionAt":"آخر اتصال","dates.lastWorkAt":"آخر عمل","dates.lastDailyRewardClaimedAt":"آخر مكافأة يومية","dates.lastDailyCalendarClaimedAt":"آخر تقويم يومي","dates.citizenSince":"مواطن منذ","dates.lastSkillsResetAt":"آخر إعادة توزيع للمهارات","dates.lastCitizenshipChangeAt":"آخر تغيير للجنسية","dates.lastFiredFromGovAt":"آخر فصل من الحكومة","dates.lastHelpAskedAt":"آخر طلب مساعدة","dates.lastFreeTravelHomeAt":"آخر سفر مجاني للوطن","dates.lastComebackClaimedAt":"آخر مكافأة عودة","dates.missionXpCompensatedAt":"آخر تعويض مهام","dates.lastManagerCareAt":"آخر رعاية مدير"};
 const SKL={energy:"الطاقة",health:"الصحة",hunger:"الجوع",stamina:"التحمل",attack:"الهجوم",precision:"الدقة",criticalChance:"فرصة الضربة الحرجة",criticalDamages:"الضرر الحرج",armor:"الدرع",dodge:"المراوغة",lootChance:"حظ الغنائم",production:"الإنتاج",management:"الإدارة",entrepreneurship:"ريادة الأعمال",companies:"الشركات",fightSkills:"مهارات القتال"};
