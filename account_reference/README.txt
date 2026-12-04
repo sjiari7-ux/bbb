@@ -1,0 +1,1 @@
+Place the original WarEra account screenshot here without editing it. Then set the exact filename in account_override.json. The data pipeline marks it preserved only when the file exists in this folder. Never infer unreadable values; leave them unknown.

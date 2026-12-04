@@ -1,0 +1,7 @@
+{
+  "profile": "economic_maximize",
+  "primary_goal": "ECONOMIC",
+  "priority": "MAXIMIZE",
+  "horizon": "long_term",
+  "scenarios": []
+}
