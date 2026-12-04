@@ -267,8 +267,22 @@ if "prices" in out:
     hist.append({"t": out["updated"], "prices": out["prices"]})
     HIST.write_text(json.dumps(hist[-336:], ensure_ascii=False))
 
+def _ids_under(o, keys, acc):
+    """يجمع المعرّفات الموجودة تحت مفاتيح معيّنة (leader, owner...) في أي عمق."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in keys and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{24}", v):
+                acc.append(v)
+            else:
+                _ids_under(v, keys, acc)
+    elif isinstance(o, list):
+        for x in o:
+            _ids_under(x, keys, acc)
+
+
 def idmap():
-    """Resolve user ids that appear in battles/rankings/offers (but are not in the loaded lists) to username + avatar."""
+    """Resolve user ids that appear in battles/rankings/offers/parties (but are not in the loaded lists) to username + avatar.
+    قادة الأحزاب (المغرب أولاً) ثم باقي المالكين/القادة يُحلّون قبل غيرهم، والفاشل يُعاد بعد 6 ساعات (حتى 3 محاولات)."""
     try:
         old = json.loads(OUT.read_text()).get("idmap", {}) if OUT.exists() else {}
     except Exception:
@@ -279,20 +293,34 @@ def idmap():
             if isinstance(x, dict) and pid(x):
                 known.add(pid(x))
     blob = json.dumps({k: out.get(k) for k in ("battles", "rankings", "workOffers", "orders", "mus", "parties", "alliances")}, ensure_ascii=False)
-    found = [i for i in dict.fromkeys(re.findall(r"[0-9a-f]{24}", blob)) if i not in known]
-    res = {i: old[i] for i in found if i in old}  # failures are cached too (n = null), so they are not retried every run
+    prio = []
+    cid = pid(out.get("country") or {}) if isinstance(out.get("country"), dict) else None
+    parties = [x for x in items(out.get("parties", [])) if isinstance(x, dict)]
+    for x in sorted(parties, key=lambda x: 0 if cid and x.get("country") == cid else 1):
+        _ids_under(x, {"leader"}, prio)
+    for k in ("mus", "alliances"):
+        _ids_under(out.get(k), {"leader", "owner", "president", "user", "userId"}, prio)
+    rest = re.findall(r"[0-9a-f]{24}", blob)
+    found = [i for i in dict.fromkeys(prio + rest) if i not in known]
+    now = time.time()
+    res = {}
+    for i in found:
+        o = old.get(i)
+        if o and (o.get("n") or o.get("f", 0) >= 3 or now - o.get("t", 0) < 6 * 3600):
+            res[i] = o  # ناجح، أو فشل 3 مرات، أو فشل حديثاً: لا نعيد المحاولة الآن
     delay = 60 / (400 if os.environ.get("WARERA_API_KEY") else 80)
     start = time.time()
-    for i in [i for i in found if i not in res][:400]:
-        if time.time() - start > 150:
+    for i in [i for i in found if i not in res][:800]:
+        if time.time() - start > 240:
             break
         try:
             f = flat1(call_retry("user.getUserLite", {"userId": i}))
             n = f.get("username") or f.get("name")
             a = next((v for k, v in f.items() if re.search("avatar", k, re.I) and isinstance(v, str)), None)
-            res[i] = {"n": n, "a": a} if n else {"n": None}
+            fails = old.get(i, {}).get("f", 0) + 1
+            res[i] = {"n": n, "a": a} if n else {"n": None, "f": fails, "t": now}
         except Exception:
-            res[i] = {"n": None}
+            res[i] = {"n": None, "f": old.get(i, {}).get("f", 0) + 1, "t": now}
         time.sleep(delay)
     return res
 
