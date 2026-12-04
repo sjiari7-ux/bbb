@@ -337,3 +337,23 @@ try:
 except Exception as e:  # التنبيهات لا يجب أن تُفشل تحديث البيانات
     print("تنبيهات: تعذّر", type(e).__name__)
 print("تم:", [k for k in out if k not in ("updated", "prev", "errors")], "| أخطاء:", len(errors))
+
+# لقطة يومية للاعبين (للنمو والمقارنات): snapshots.json، آخر 60 يوماً
+SNAP = HERE / "snapshots.json"
+try:
+    snaps = json.loads(SNAP.read_text()) if SNAP.exists() else []
+    if not snaps or out["updated"] - snaps[-1]["t"] >= 20 * 3600:
+        def g(o, path):
+            for p in path.split("."):
+                o = o.get(p) if isinstance(o, dict) else None
+            return o
+        us = {}
+        for u in items(out.get("users")):
+            i = pid(u)
+            if i:
+                us[i] = {"n": u.get("username") or u.get("name"), "l": g(u, "leveling.level"), "xp": g(u, "leveling.totalXp"), "dm": g(u, "stats.damagesCount")}
+        if us:
+            snaps.append({"t": out["updated"], "u": us})
+            SNAP.write_text(json.dumps(snaps[-60:], ensure_ascii=False))
+except Exception as e:
+    print("snapshots:", e)
