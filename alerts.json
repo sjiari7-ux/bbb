@@ -1,7 +1,0 @@
-{
-  "auto": {"enabled": true, "pos_low": 0.15, "pos_high": 0.85, "min_points": 12, "min_range_pct": 3},
-  "buy_below": {},
-  "sell_above": {},
-  "cooldown_hours": 12,
-  "only_items": []
-}
