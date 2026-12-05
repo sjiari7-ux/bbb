@@ -30,22 +30,23 @@ jobs:
           python-version: "3.12"
 
       - name: Test analytics core
-        run: python -m unittest -v
+        run: python -m unittest discover -s tools -t . -v
 
       - name: Fetch WarEra data
-        run: python fetch_data.py
+        run: python -m tools.fetch_data
         env:
           WARERA_API_KEY: ${{ secrets.WARERA_API_KEY }}
           WARERA_PLAYER_ID: ${{ vars.WARERA_PLAYER_ID }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
       - name: Commit and push data
         run: |
           git config user.name "data-bot"
           git config user.email "bot@users.noreply.github.com"
 
-          git add data.json config.json history.json map.json citizens.json snapshots.json alerts_state.json intelligence.sqlite3
+          # One-time migration: stage removal of the legacy ROOT copies (exact names only, no glob,
+          # so data/*.json is never touched), then stage the whole data/ folder.
+          git rm -q --cached --ignore-unmatch -- account_override.json ai_config.json ai_state.json alerts.json alerts_state.json automation.json automation_config.json automation_history.json automation_state.json build_profiles.json citizens.json config.json data.json economic_profile.json history.json map.json personal_strategy.json snapshots.json
+          git add -A data intelligence.sqlite3 ':!data/probe_report.json'
 
           if git diff --staged --quiet; then
             echo "No data changes to commit."
@@ -71,15 +72,3 @@ jobs:
 
           echo "Push failed after 3 attempts."
           exit 1
-
-      - name: Notify on failure
-        if: failure()
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
-            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
-              -d chat_id="$TELEGRAM_CHAT_ID" \
-              -d text="WarEra tools: update workflow failed - $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
-          fi
