@@ -1,5 +1,0 @@
-{
-  "min_change_alert_delta": 0,
-  "retention_days": 90,
-  "change_alert_cooldown_hours": 24
-}
