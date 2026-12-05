@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "max_snapshot_age_seconds": 7200,
+  "max_recommendations": 12,
+  "mode": "read_only_advisory",
+  "external_model_enabled": false,
+  "dev_server_enabled": false
+}
